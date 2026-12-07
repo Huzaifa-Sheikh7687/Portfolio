@@ -147,6 +147,19 @@ def generate_svg_infographic(filename, category, title, subtitle, cards, quote, 
         """)
         tx += len(st) * 8 + 36
 
+    # Precompute pieces (Python 3.11 f-strings cannot contain backslashes/quotes in expressions)
+    if line2:
+        line2_xml = (
+            "<text x='60' y='135' font-family=\"'Space Grotesk', sans-serif\" "
+            "font-weight='700' font-size='34' fill='url(#titleGrad)'>" + line2 + "</text>"
+        )
+    else:
+        line2_xml = ""
+    subtitle_y = 170 if line2 else 135
+    cards_joined = "".join(cards_xml)
+    tags_joined = "".join(tags_xml)
+    metrics_joined = "".join(metrics_xml)
+
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
     <defs>
         <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -182,18 +195,18 @@ def generate_svg_infographic(filename, category, title, subtitle, cards, quote, 
     <text x="1140" y="40" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="500" fill="#64748B" text-anchor="end">PRODUCTION DEPLOYED</text>
 
     <text x="60" y="95" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="34" fill="url(#titleGrad)">{line1}</text>
-    {"<text x='60' y='135' font-family=\"'Space Grotesk', sans-serif\" font-weight='700' font-size='34' fill='url(#titleGrad)'>" + line2 + "</text>" if line2 else ""}
-    <text x="60" y="{170 if line2 else 135}" font-family="'Inter', sans-serif" font-size="15" fill="#94A3B8">{safe_subtitle}</text>
+    {line2_xml}
+    <text x="60" y="{subtitle_y}" font-family="'Inter', sans-serif" font-size="15" fill="#94A3B8">{safe_subtitle}</text>
 
-    {"".join(cards_xml)}
+    {cards_joined}
 
     <g transform="translate(60, 440)">
         <rect x="0" y="0" width="4" height="34" fill="#818CF8" rx="2" />
-        <text x="16" y="16" font-family="'Inter', sans-serif" font-style="italic" font-size="12" fill="#CBD5E1">\"{safe_quote}\"</text>
+        <text x="16" y="16" font-family="'Inter', sans-serif" font-style="italic" font-size="12" fill="#CBD5E1">&quot;{safe_quote}&quot;</text>
         <text x="16" y="32" font-family="'Inter', sans-serif" font-size="10" font-weight="600" fill="#64748B">PRODUCTION BEST PRACTICE</text>
     </g>
 
-    {"".join(tags_xml)}
+    {tags_joined}
 
     <g transform="translate(640, 190)">
         <rect width="500" height="330" rx="16" fill="#090E17" fill-opacity="0.9" stroke="#1E293B" stroke-width="1.5" />
@@ -211,7 +224,7 @@ def generate_svg_infographic(filename, category, title, subtitle, cards, quote, 
         <text x="450" y="24" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700" fill="#34D399" text-anchor="middle">STABLE</text>
 
         <g transform="translate(20, 20)">
-            {"".join(metrics_xml)}
+            {metrics_joined}
         </g>
     </g>
 
