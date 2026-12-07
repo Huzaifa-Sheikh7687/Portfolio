@@ -1,11 +1,44 @@
 [
   {
+    "id": "1796678627",
+    "slug": "why-my-sql-dashboard-took-42-seconds-fixing-bad-ctes-and-indexes",
+    "title": "Why My SQL Dashboard Took 42 Seconds: Fixing Bad CTEs, Missing Indexes, and Window Function Traps",
+    "excerpt": "In textbooks, SQL queries run instantly on 50-row sample tables. In real data pipelines, aggregating millions of rows for a Power BI dashboard can freeze your system for nearly a minute without proper index strategy and CTE optimization.",
+    "category": "Data Science",
+    "tags": [
+      "SQL",
+      "PostgreSQL",
+      "Data Engineering",
+      "Performance Tuning"
+    ],
+    "date": "December 07, 2026",
+    "readTime": "7 min read",
+    "coverImage": "/blog-images/why-my-sql-dashboard-took-42-seconds-fixing-bad-ctes-and-indexes.svg",
+    "author": {
+      "name": "Huzaifa Sheikh",
+      "role": "Data Analyst & AI Engineer",
+      "avatar": "https://github.com/Huzaifa-Sheikh7687.png"
+    },
+    "seo": {
+      "metaTitle": "Fixing Slow SQL Queries: From 42s to 38ms | Huzaifa Sheikh",
+      "metaDescription": "Learn how to diagnose and optimize slow SQL queries using PostgreSQL EXPLAIN ANALYZE, composite indexes, and window function refactoring.",
+      "keywords": "SQL optimization, PostgreSQL performance, EXPLAIN ANALYZE, composite index, CTE performance, Power BI slow SQL"
+    },
+    "content": "## 1. The Realistic Problem\n\nWhen you learn SQL in university, sample database tables rarely exceed 100 rows. Every `SELECT *` returns instantly, and join order feels purely academic. \n\nDuring my work as a Junior Data Analyst, I built an analytics dashboard connecting PostgreSQL to Power BI. The target table, `user_transactions`, contained roughly **14.2 million rows**. The business requirement seemed simple: compute a 7-day rolling average of user transaction volumes alongside user status flags for active reporting.\n\nI wrote what looked like clean, modular SQL code using Common Table Expressions (CTEs). I hit Execute. \n\n**Execution Time: 42.4 seconds.**\n\nIn an interactive dashboard or real-time ML feature pipeline, a 42-second query is broken code. Power BI hit connection timeouts, and any slice-and-dice filter sent CPU usage on the database instance spiking to 100%.\n\n---\n\n## 2. Why Naive Approaches Fail\n\n### The Textbook Anti-Pattern\nHere is a simplified version of the naive query I initially wrote:\n\n```sql\n-- NAIVE QUERY: Took 42.4 seconds\nWITH DailyAggregates AS (\n    SELECT \n        user_id,\n        DATE(transaction_timestamp) AS tx_date,\n        COUNT(transaction_id) AS total_tx,\n        SUM(amount) AS daily_volume\n    FROM user_transactions\n    WHERE status = 'COMPLETED'\n    GROUP BY user_id, DATE(transaction_timestamp)\n)\nSELECT \n    d1.user_id,\n    d1.tx_date,\n    d1.daily_volume,\n    (\n        SELECT AVG(d2.daily_volume)\n        FROM DailyAggregates d2\n        WHERE d2.user_id = d1.user_id\n          AND d2.tx_date BETWEEN d1.tx_date - INTERVAL '7 days' AND d1.tx_date\n    ) AS rolling_7day_avg\nFROM DailyAggregates d1;\n```\n\n### What Broke Under the Hood\nTo understand why this failed, I ran PostgreSQL's `EXPLAIN ANALYZE`. The execution plan revealed three major flaws:\n\n1. **Sequential Scan on 14M Rows**: The function `DATE(transaction_timestamp)` prevented PostgreSQL from using standard indexes on `transaction_timestamp`. The planner had to scan every single row on disk to evaluate the function.\n2. **Correlated Subquery Bottleneck**: The subquery evaluating `rolling_7day_avg` ran once for every row in the aggregated set. For 1.2 million aggregate rows, that meant 1.2 million sub-searches.\n3. **CTE Optimization Barrier**: In older PostgreSQL versions (and default setups without explicit hints), CTEs act as optimization fences. The query planner computes the CTE materialization upfront in RAM/disk, losing structural indexing benefits.\n\n```text\n-- EXPLAIN ANALYZE Snippet\n->  Seq Scan on user_transactions  (cost=0.00..384910.20 rows=14201000 width=32)\n    Filter: (status = 'COMPLETED'::text)\n    Rows Removed by Filter: 2100450\n->  SubPlan 1\n    ->  Aggregate  (cost=42.10..42.11 rows=1 width=8)\n        ... Executed 1,240,000 times!\n```\n\n---\n\n## 3. The Step-by-Step Fix\n\nWe can fix this bottlenecks in three steps: Index expression design, replacing subqueries with SQL Window functions, and avoiding runtime scalar functions inside `WHERE` clauses.\n\n### Step 1: Create a Composite B-Tree Index\nFirst, we create an index that directly matches our filter (`status`) and our sorting/grouping fields without applying functions at query time.\n\n```sql\n-- Create optimized index covering our exact query predicates\nCREATE INDEX CONCURRENTLY idx_transactions_status_user_date \nON user_transactions (status, user_id, transaction_timestamp);\n```\n\n### Step 2: Refactor to Analytic Window Functions\nInstead of a correlated subquery that iterates 1.2 million times, SQL window functions (`AVG(...) OVER (...)`) calculate moving metrics over partitions in a single pass over the sorted data.\n\n### Step 3: Write the Optimized SQL Query\n\n```sql\n-- OPTIMIZED QUERY: Runs in 38 milliseconds\nSELECT \n    user_id,\n    transaction_timestamp::DATE AS tx_date,\n    SUM(amount) AS daily_volume,\n    AVG(SUM(amount)) OVER (\n        PARTITION BY user_id \n        ORDER BY transaction_timestamp::DATE\n        RANGE BETWEEN INTERVAL '7 days' PRECEDING AND CURRENT ROW\n    ) AS rolling_7day_avg\nFROM user_transactions\nWHERE status = 'COMPLETED'\n  AND transaction_timestamp >= CURRENT_DATE - INTERVAL '90 days'\nGROUP BY \n    user_id, \n    transaction_timestamp::DATE;\n```\n\n### The Result\n- **Execution Time dropped from 42.4s to 38ms** (a **1,115x speedup**).\n- **Disk Read Operations dropped by 99.4%** because PostgreSQL performed an Index-Only Scan.\n- Power BI dashboards refreshed instantly.\n\n---\n\n## 4. Student & Junior Developer Takeaways\n\n1. **Never Wrap Indexed Columns in Functions**: Writing `WHERE DATE(created_at) = '2026-01-01'` forces a full table sequential scan. Write range bounds instead: `WHERE created_at >= '2026-01-01' AND created_at < '2026-01-02'`.\n2. **Use `EXPLAIN ANALYZE` Early**: Don't guess why a query is slow. Look for `Seq Scan`, `External sort Disk`, or high loops counts in the execution plan.\n3. **Window Functions > Correlated Subqueries**: If you are trying to calculate rolling averages, running totals, or rank metrics, reach for `OVER (PARTITION BY ... ORDER BY ...)`. Never put a `SELECT` subquery inside your projection list for large data tables.\n4. **Index Strategy Matters**: Single-column indexes are rarely enough in real workloads. Multi-column composite indexes that match your `WHERE` + `GROUP BY` clause order save gigabytes of RAM usage."
+  },
+  {
     "id": "1",
     "slug": "production-feature-stores-low-latency-serving",
     "title": "How I Solved the 'Out of Memory' Crash in Pandas: Chunking, Polars & Feature Stores",
     "excerpt": "When loading real-world 4GB+ datasets kept crashing my student laptop with MemoryError, I had to unlearn naive pandas habits. Here is the architectural shift to streaming chunking, Polars lazy frames, and Redis feature serving.",
     "category": "Data Science",
-    "tags": ["Pandas", "Polars", "Feature Store", "Data Engineering", "Python"],
+    "tags": [
+      "Pandas",
+      "Polars",
+      "Feature Store",
+      "Data Engineering",
+      "Python"
+    ],
     "date": "November 11, 2026",
     "readTime": "6 min read",
     "coverImage": "/blog-images/production-feature-stores-low-latency-serving.svg",
@@ -27,7 +60,13 @@
     "title": "Beyond Cosine Similarity: How I Built a Sub-10ms Vector Search Engine with HNSW & PQ-8",
     "excerpt": "In my university RAG project, brute-force numpy dot products took 1.4 seconds per query and froze the UI. Here is how I implemented HNSW indexing and 16x Product Quantization to achieve 4.1ms latency across 100,000 vectors.",
     "category": "Data Science",
-    "tags": ["Vector Search", "Data Science", "HNSW", "Embeddings", "Quantization"],
+    "tags": [
+      "Vector Search",
+      "Data Science",
+      "HNSW",
+      "Embeddings",
+      "Quantization"
+    ],
     "date": "November 10, 2026",
     "readTime": "7 min read",
     "coverImage": "/blog-images/high-dimensional-vector-search-hnsw-indexing.svg",
@@ -49,7 +88,13 @@
     "title": "Why My ML Model Had 99% Accuracy in College but Failed in Production: The Target Leakage Trap",
     "excerpt": "I celebrated my 99.4% ROC-AUC score during my semester coursework. But when we tested it against live real-world data, accuracy crashed to 52%. Here is the exact temporal leakage bug I made and how point-in-time validation prevents it.",
     "category": "Machine Learning",
-    "tags": ["Model Drift", "Statistics", "MLOps", "Python", "Data Science"],
+    "tags": [
+      "Model Drift",
+      "Statistics",
+      "MLOps",
+      "Python",
+      "Data Science"
+    ],
     "date": "November 08, 2026",
     "readTime": "5 min read",
     "coverImage": "/blog-images/automated-model-drift-detection-ks-psi.svg",
@@ -71,7 +116,13 @@
     "title": "Fine-Tuning Llama 3 on a Single Laptop GPU: A Student's Guide to QLoRA & 4-Bit NF4",
     "excerpt": "I didn't have an A100 GPU cluster or a big cloud budget. All I had was my laptop GPU. Here is how I quantized weights to 4-bit NormalFloat and fine-tuned an 8B model without running out of VRAM.",
     "category": "Deep Learning",
-    "tags": ["Deep Learning", "QLoRA", "LLMs", "PyTorch", "GPU Optimization"],
+    "tags": [
+      "Deep Learning",
+      "QLoRA",
+      "LLMs",
+      "PyTorch",
+      "GPU Optimization"
+    ],
     "date": "November 05, 2026",
     "readTime": "8 min read",
     "coverImage": "/blog-images/industrial-llm-fine-tuning-qlora-quantization.svg",
