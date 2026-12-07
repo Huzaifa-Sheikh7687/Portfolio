@@ -31,13 +31,17 @@ jobs:
           python scripts/generate_blog.py
 
       - name: Commit and Push Changes
+        env:
+          # Apni email repo secret "GIT_EMAIL" mein rakhein. Na ho to GitHub noreply email use hogi.
+          GIT_EMAIL: ${{ secrets.GIT_EMAIL || format('{0}+{1}@users.noreply.github.com', github.repository_owner_id, github.repository_owner) }}
+          GIT_NAME: ${{ github.repository_owner }}
         run: |
-          git config --local user.name "Huzaifa AI Blog Bot"
-          git config --local user.email "bot@huzaifasheikh.com"
+          git config --local user.name "$GIT_NAME"
+          git config --local user.email "$GIT_EMAIL"
           git add src/data/blogs.json public/blog-images/ public/sitemap.xml
           if git diff --staged --quiet; then
             echo "No new blog changes to commit."
           else
-            git commit -m "🤖 Auto-blog: New article published [skip ci]"
+            git commit -m "🤖 Auto-blog: New article published"
             git push
           fi

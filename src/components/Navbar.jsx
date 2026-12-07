@@ -45,14 +45,14 @@ export default function Navbar() {
                     : "text-slate-500 hover:text-slate-900"
                 }`}
               >
+                <span className="relative">{l.label}</span>
                 {active === l.id && (
                   <motion.span
-                    layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-slate-900/8"
+                    layoutId="nav-underline"
+                    className="absolute bottom-0.5 left-4 right-4 h-0.5 rounded-full bg-gradient-to-r from-primary to-secondary"
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                   />
                 )}
-                <span className="relative">{l.label}</span>
               </button>
             </li>
           ))}
@@ -80,7 +80,7 @@ export default function Navbar() {
                 key={l.id}
                 onClick={() => handleClick(l.id)}
                 className={`rounded-lg px-4 py-3 text-left text-sm font-medium ${
-                  active === l.id ? "bg-slate-900/8 text-slate-900" : "text-slate-600"
+                  active === l.id ? "bg-slate-100 text-slate-900 font-semibold" : "text-slate-600"
                 }`}
               >
                 {l.label}

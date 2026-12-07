@@ -4,18 +4,15 @@ import {
   FiX,
   FiClock,
   FiCalendar,
-  FiShare2,
   FiCheck,
   FiCopy,
   FiArrowLeft,
   FiExternalLink,
 } from "react-icons/fi";
-import { FaLinkedin, FaTwitter, FaWhatsapp } from "react-icons/fa";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 export default function BlogReaderModal({ blog, onClose }) {
-  const [copied, setCopied] = useState(false);
   const [codeCopiedIndex, setCodeCopiedIndex] = useState(null);
 
   useEffect(() => {
@@ -47,14 +44,6 @@ export default function BlogReaderModal({ blog, onClose }) {
   }, [blog, onClose]);
 
   if (!blog) return null;
-
-  const currentUrl = typeof window !== "undefined" ? window.location.href : "";
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(currentUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
 
   const handleCopyCode = (text, idx) => {
     navigator.clipboard.writeText(text);
@@ -127,24 +116,6 @@ export default function BlogReaderModal({ blog, onClose }) {
 
             <div className="flex items-center gap-2">
               <button
-                onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                title="Copy share link"
-              >
-                {copied ? (
-                  <>
-                    <FiCheck className="text-emerald-600" />
-                    <span className="text-emerald-600 font-semibold">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <FiCopy />
-                    <span>Copy Link</span>
-                  </>
-                )}
-              </button>
-
-              <button
                 onClick={onClose}
                 className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Close article"
@@ -198,62 +169,6 @@ export default function BlogReaderModal({ blog, onClose }) {
                 {blog.excerpt}
               </p>
             )}
-
-            {/* Author Card */}
-            <div className="mt-6 mb-8 flex items-center justify-between border-y border-slate-100 py-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src={blog.author?.avatar || "https://github.com/Huzaifa-Sheikh7687.png"}
-                  alt={blog.author?.name || "Huzaifa Sheikh"}
-                  className="h-11 w-11 rounded-full border-2 border-primary/20 object-cover"
-                />
-                <div>
-                  <h4 className="text-sm font-semibold text-slate-900">
-                    {blog.author?.name || "Huzaifa Sheikh"}
-                  </h4>
-                  <p className="text-xs text-slate-500">
-                    {blog.author?.role || "Data Analyst & AI Engineer"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Social Share Buttons */}
-              <div className="flex items-center gap-2">
-                <a
-                  href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                    `${blog.title} - Read more: ${currentUrl}`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Share on WhatsApp"
-                  className="rounded-full p-2 text-emerald-600 hover:bg-emerald-50 transition"
-                >
-                  <FaWhatsapp size={18} />
-                </a>
-                <a
-                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
-                    currentUrl
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Share on LinkedIn"
-                  className="rounded-full p-2 text-blue-600 hover:bg-blue-50 transition"
-                >
-                  <FaLinkedin size={18} />
-                </a>
-                <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
-                    blog.title
-                  )}&url=${encodeURIComponent(currentUrl)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Share on X"
-                  className="rounded-full p-2 text-slate-700 hover:bg-slate-100 transition"
-                >
-                  <FaTwitter size={18} />
-                </a>
-              </div>
-            </div>
 
             {/* Markdown Body */}
             <div className="prose prose-slate max-w-none text-slate-700 leading-relaxed">
