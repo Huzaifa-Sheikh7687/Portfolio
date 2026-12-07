@@ -241,17 +241,48 @@ def generate_svg_infographic(filename, category, title, subtitle, cards, quote, 
     return f"/blog-images/{filename}"
 
 
+FALLBACK_GEMINI_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+]
+
+
+def pick_gemini_models(api_key):
+    """Ask Google which models this API key can use, newest stable Flash first.
+    Falls back to a hard-coded list if the lookup fails."""
+    try:
+        data = http_get_json(
+            f"https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key={api_key}",
+            timeout=30,
+        )
+        found = []
+        for m in data.get("models", []):
+            name = m.get("name", "").replace("models/", "")
+            if "generateContent" not in m.get("supportedGenerationMethods", []):
+                continue
+            match = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash(-lite)?", name)
+            if match:
+                found.append((-float(match.group(1)), bool(match.group(2)), name))
+        found.sort()
+        names = [n for _, _, n in found][:6]
+        if names:
+            print(f"✅ Available Gemini models for this key: {', '.join(names)}")
+            return names
+        print("⚠️ No stable Flash models found in model list. Using fallback list.")
+    except Exception as e:
+        print(f"⚠️ Could not list Gemini models ({e}). Using fallback list.")
+    return FALLBACK_GEMINI_MODELS
+
+
 def generate_with_gemini(api_key, trending_topics, existing_titles):
     """Generate article content strictly for Data Science & Machine Learning via Google Gemini API."""
     print("🤖 Calling Google Gemini API for industrial Data Science / Machine Learning topic...")
 
-    models = [
-        "gemini-2.5-flash",
-        "gemini-3.8-flash",
-        "gemini-flash-latest",
-        "gemini-2.0-flash",
-        "gemini-1.5-flash"
-    ]
+    models = pick_gemini_models(api_key)
     
     prompt = f"""
 You are writing an authentic, practical Data Science & Machine Learning engineering blog for Huzaifa Sheikh's portfolio website.
@@ -303,20 +334,32 @@ Respond ONLY with a valid JSON object matching this schema:
     last_error = None
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        try:
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"}
-            )
-            with urllib.request.urlopen(req, timeout=45, context=ssl_context) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                text_content = data["candidates"][0]["content"]["parts"][0]["text"]
-                return json.loads(text_content)
-        except Exception as e:
-            last_error = e
-            print(f"⚠️ Model {model} attempt failed ({e}). Trying next model...")
-            time.sleep(2)
+        for attempt in (1, 2):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"}
+                )
+                with urllib.request.urlopen(req, timeout=120, context=ssl_context) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    text_content = data["candidates"][0]["content"]["parts"][0]["text"]
+                    return json.loads(text_content)
+            except Exception as e:
+                last_error = e
+                detail = ""
+                code = None
+                if isinstance(e, urllib.error.HTTPError):
+                    code = e.code
+                    try:
+                        detail = " | " + e.read().decode("utf-8", errors="replace")[:300]
+                    except Exception:
+                        pass
+                print(f"⚠️ Model {model} attempt {attempt} failed ({e}){detail}")
+                # 404 / 400 / 403: retrying the same model will not help
+                if code in (400, 403, 404):
+                    break
+                time.sleep(5)
 
     raise RuntimeError(f"All Gemini models failed: {last_error}")
 
@@ -372,14 +415,14 @@ def main():
     trending_topics = fetch_trending_topics()
 
     if not api_key:
-        print("ℹ️ GEMINI_API_KEY not set. Running in dry-run mode.")
-        return
+        print("❌ GEMINI_API_KEY not set. Add it in repo Settings > Secrets > Actions.")
+        sys.exit(1)
 
     try:
         blog_data = generate_with_gemini(api_key, trending_topics, existing_titles)
     except Exception as e:
         print(f"❌ Gemini generation error: {e}")
-        return
+        sys.exit(1)
 
     slug = re.sub(r'[^a-zA-Z0-9-]', '', blog_data.get("slug", "").lower().replace(" ", "-"))
     if not slug:
