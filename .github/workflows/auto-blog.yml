@@ -10,9 +10,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: auto-blog
+  cancel-in-progress: false
+
 jobs:
   generate-and-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -43,5 +48,7 @@ jobs:
             echo "No new blog changes to commit."
           else
             git commit -m "🤖 Auto-blog: New article published"
+            # If you pushed something in the meantime, rebase on top of it before pushing
+            git pull --rebase origin "${GITHUB_REF_NAME}"
             git push
           fi

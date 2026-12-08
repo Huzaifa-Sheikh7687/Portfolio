@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import emailjs from "@emailjs/browser";
 import {
   FiMail,
   FiGithub,
@@ -61,6 +60,8 @@ export default function Contact() {
     setStatus("sending");
 
     try {
+      // Loaded on demand: EmailJS is only needed when someone sends a message
+      const { default: emailjs } = await import("@emailjs/browser");
       await emailjs.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,

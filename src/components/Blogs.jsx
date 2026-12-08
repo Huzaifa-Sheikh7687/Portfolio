@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiClock,
@@ -12,11 +12,14 @@ import {
   FiSliders,
 } from "react-icons/fi";
 import SectionHeading from "./SectionHeading";
-import BlogReaderModal from "./BlogReaderModal";
 import initialBlogs from "../data/blogs.json";
 
+// The reader modal pulls in react-markdown + remark-gfm (heavy), so it is
+// loaded as a separate chunk instead of being part of the first page load.
+const loadBlogReader = () => import("./BlogReaderModal");
+const BlogReaderModal = lazy(loadBlogReader);
 export default function Blogs() {
-  const [blogs, setBlogs] = useState(initialBlogs);
+  const blogs = initialBlogs;
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeBlog, setActiveBlog] = useState(null);
@@ -24,6 +27,16 @@ export default function Blogs() {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const sliderRef = useRef(null);
+
+  const closeBlog = useCallback(() => setActiveBlog(null), []);
+
+  // Warm up the reader chunk once the browser is idle, so the first click opens instantly
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => loadBlogReader());
+    return () => cancel(id);
+  }, []);
 
   // Extract all unique categories
   const categories = useMemo(() => {
@@ -69,7 +82,7 @@ export default function Blogs() {
   // Track active slide index from scroll position
   const handleScroll = () => {
     if (!sliderRef.current) return;
-    const { scrollLeft, clientWidth } = sliderRef.current;
+    const { scrollLeft } = sliderRef.current;
     const cardWidth = 360; // approximate card step
     const newIdx = Math.round(scrollLeft / cardWidth);
     setActiveIndex(Math.min(newIdx, filteredBlogs.length - 1));
@@ -129,7 +142,7 @@ export default function Blogs() {
                 "name": b.author?.name || "Huzaifa Sheikh"
               }
             }))
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -256,6 +269,8 @@ export default function Blogs() {
                       <img
                         src={blog.coverImage}
                         alt={blog.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
 
@@ -368,6 +383,8 @@ export default function Blogs() {
                   <img
                     src={blog.coverImage}
                     alt={blog.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
 
@@ -425,10 +442,9 @@ export default function Blogs() {
 
       {/* Blog Full Reader Modal */}
       {activeBlog && (
-        <BlogReaderModal
-          blog={activeBlog}
-          onClose={() => setActiveBlog(null)}
-        />
+        <Suspense fallback={null}>
+          <BlogReaderModal blog={activeBlog} onClose={closeBlog} />
+        </Suspense>
       )}
     </section>
   );

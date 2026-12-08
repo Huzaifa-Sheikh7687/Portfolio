@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """
-Automated Data Science & Machine Learning Blog Generator for Huzaifa Sheikh's Portfolio
-100% FREE Workflow:
-1. Discovers trending Data Science & ML topics.
-2. Uses Google Gemini API (Free tier from Google AI Studio) to generate student/professional/industrial level articles.
-3. Generates high-resolution architectural SVG infographics (matching Ghufran Naseer's reference design).
-4. Prepends the new blog post into `src/data/blogs.json` (latest is always on the left in the horizontal slider).
-5. Automatically updates `public/sitemap.xml` for Google SEO indexing.
+Automated Data Science & Machine Learning blog generator for the portfolio.
+
+Runs daily from .github/workflows/auto-blog.yml (also manually via "Run workflow").
+
+Flow (100% free):
+1. Collects trending AI / Data topics from Hacker News.
+2. Asks the Google Gemini API (free tier, key from Google AI Studio) to write one article.
+   The newest available Flash model is picked automatically.
+3. Renders an SVG cover infographic into `public/blog-images/`.
+4. Prepends the new post to `src/data/blogs.json` (newest first in the slider).
+5. Regenerates `public/sitemap.xml`.
+
+Needs the GEMINI_API_KEY environment variable. Exits with code 1 if generation fails,
+so a broken run shows up as a red X in GitHub Actions.
 """
 
 import os
@@ -28,10 +35,12 @@ DATA_FILE = os.path.join(PROJECT_ROOT, "src", "data", "blogs.json")
 IMAGES_DIR = os.path.join(PROJECT_ROOT, "public", "blog-images")
 SITEMAP_FILE = os.path.join(PROJECT_ROOT, "public", "sitemap.xml")
 
-# Allow unverified SSL context if user has local corporate/antivirus MITM certs
+# TLS certificates are verified by default. Only if you run this script locally behind an
+# antivirus / corporate proxy that breaks verification, set ALLOW_INSECURE_SSL=1.
 ssl_context = ssl.create_default_context()
-ssl_context.check_hostname = False
-ssl_context.verify_mode = ssl.CERT_NONE
+if os.environ.get("ALLOW_INSECURE_SSL") == "1":
+    ssl_context.check_hostname = False
+    ssl_context.verify_mode = ssl.CERT_NONE
 
 
 def http_get_json(url, timeout=15):

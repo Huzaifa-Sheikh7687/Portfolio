@@ -82,7 +82,7 @@ export default function BlogReaderModal({ blog, onClose }) {
                 "@id": `https://huzaifa-sheikh-portfolio.vercel.app/#blog-${blog.slug}`
               },
               "keywords": blog.tags?.join(", ")
-            })
+            }).replace(/</g, "\\u003c")
           }}
         />
 
@@ -224,7 +224,8 @@ export default function BlogReaderModal({ blog, onClose }) {
                     const codeString = String(children).replace(/\n$/, "");
 
                     if (!inline) {
-                      const codeId = Math.random();
+                      // Stable id so the "Copied" state survives re-renders
+                      const codeId = codeString;
                       return (
                         <div className="relative my-6 rounded-xl bg-slate-900 text-slate-100 shadow-lg overflow-hidden border border-slate-800">
                           <div className="flex items-center justify-between bg-slate-800/80 px-4 py-2 text-xs text-slate-400 font-mono-data">

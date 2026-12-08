@@ -78,10 +78,25 @@ export default function ParticlesBackground() {
       cancelAnimationFrame(animationId)
     }
 
+    // Stop animating while the hero is scrolled out of view or the tab is hidden (saves CPU/battery)
+    let inView = true
+    const setRunning = () => {
+      cancelAnimationFrame(animationId)
+      if (!prefersReducedMotion && inView && !document.hidden) draw()
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      setRunning()
+    })
+    observer.observe(canvas)
+    document.addEventListener('visibilitychange', setRunning)
+
     const handleResize = () => init()
     window.addEventListener('resize', handleResize)
     return () => {
       cancelAnimationFrame(animationId)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', setRunning)
       window.removeEventListener('resize', handleResize)
     }
   }, [])

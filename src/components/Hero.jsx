@@ -124,15 +124,27 @@ export default function Hero() {
           <div className="absolute inset-0 animate-pulseSlow rounded-full bg-grad-primary blur-3xl opacity-30" />
 
           <div className="glass-strong relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-slate-900/10">
-            <img
-              src="/profile-pic.png"
-              alt="Huzaifa Sheikh — Data Analyst, Data Scientist and AI Engineer"
-              fetchPriority="high"
-              loading="eager"
-              width="384"
-              height="384"
-              className="h-full w-full rounded-full object-cover"
-            />
+            <picture className="block h-full w-full">
+              {/* WebP (~40 KB) for modern browsers, original PNG as fallback */}
+              <source srcSet="/profile-pic.webp" type="image/webp" />
+              <img
+                src="/profile-pic.png"
+                alt="Huzaifa Sheikh — Data Analyst, Data Scientist and AI Engineer"
+                fetchPriority="high"
+                loading="eager"
+                decoding="async"
+                width="384"
+                height="384"
+                className="h-full w-full rounded-full object-cover"
+                onError={(e) => {
+                  // If the WebP is missing/broken, drop it and fall back to the PNG
+                  const img = e.currentTarget;
+                  img.onerror = null;
+                  img.parentElement?.querySelectorAll("source").forEach((s) => s.remove());
+                  img.src = "/profile-pic.png?v=1";
+                }}
+              />
+            </picture>
           </div>
         </motion.div>
       </div>

@@ -15,9 +15,11 @@ const links = [
   { id: "contact", label: "Contact" },
 ];
 
+const sectionIds = links.map((l) => l.id);
+
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const active = useActiveSection(links.map((l) => l.id));
+  const active = useActiveSection(sectionIds);
 
   const handleClick = (id) => {
     setOpen(false);
