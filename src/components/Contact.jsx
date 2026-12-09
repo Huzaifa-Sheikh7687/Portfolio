@@ -144,7 +144,7 @@ export default function Contact() {
 
               <a
                 href={personal.resumeUrl}
-                download="Huzaifa_Sheikh_CV.pdf"
+                download="Huzaifa_Sheikh_ATS_CV.pdf"
                 className="btn-gradient inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white"
               >
                 <FiDownload />

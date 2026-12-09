@@ -11,9 +11,9 @@ export const personal = {
     "I specialize in transforming data into business insights, building AI driven applications, and crafting fast, responsive web experiences with React. My expertise spans Data Analytics, Data Science, AI Engineering, and Frontend Development, enabling me to deliver intelligent, scalable, and user focused solutions.",
   email: 'huzaifashk7687@gmail.com',
   github: 'https://github.com/Huzaifa-Sheikh7687',
-  linkedin: 'https://www.linkedin.com/in/huzaifa-sheikh-7909142bb/',
+  linkedin: 'https://www.linkedin.com/in/huzaifa-sheikh7687/',
   whatsapp: 'https://wa.me/923334447687',
-  resumeUrl: '/Huzaifa_Sheikh_CV.pdf',
+  resumeUrl: '/Huzaifa_Sheikh_ATS_CV.pdf',
 }
 
 export const about = {

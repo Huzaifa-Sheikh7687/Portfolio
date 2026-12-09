@@ -314,7 +314,7 @@ export default function BlogReaderModal({ blog, onClose }) {
                       GitHub Profile <FiExternalLink size={12} />
                     </a>
                     <a
-                      href="https://www.linkedin.com/in/huzaifa-sheikh-7909142bb/"
+                      href="https://www.linkedin.com/in/huzaifa-sheikh7687/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:underline"

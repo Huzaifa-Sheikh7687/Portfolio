@@ -90,7 +90,7 @@ export default function Hero() {
             {/* Download CV */}
             <a
               href={personal.resumeUrl}
-              download="Huzaifa_Sheikh_CV.pdf"
+              download="Huzaifa_Sheikh_ATS_CV.pdf"
               className="btn-gradient inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white"
             >
               <FiDownload />

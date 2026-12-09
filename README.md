@@ -72,7 +72,7 @@ npm run preview
 All personal content lives in **`src/data/data.js`** (personal info, about, skills, experience, certificates,
 education, projects, achievements). Edit that file and every section updates.
 
-**CV:** replace `public/Huzaifa_Sheikh_CV.pdf` (keep the same name, or change `resumeUrl` in `data.js`).
+**CV:** replace `public/Huzaifa_Sheikh_ATS_CV.pdf` (keep the same name, or change `resumeUrl` in `data.js`).
 The Hero and Contact sections show *View CV* and *Download CV* buttons.
 
 ## Contact form (EmailJS)
