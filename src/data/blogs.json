@@ -1,5 +1,32 @@
 [
   {
+    "id": "1797438673",
+    "slug": "why-my-sql-dashboard-took-42-seconds-fixing-bad-ctes-missing-indexes-and-window-function-traps",
+    "title": "Why My SQL Dashboard Took 42 Seconds: Fixing Bad CTEs, Missing Indexes, and Window Function Traps",
+    "excerpt": "My dashboard query was timing out because I was treating SQL like a procedural programming language. Here is how I refactored CTEs and indexed my way to sub-second latency.",
+    "category": "Data Science",
+    "tags": [
+      "SQL",
+      "Data Engineering",
+      "Optimization",
+      "Database Performance"
+    ],
+    "date": "December 16, 2026",
+    "readTime": "6 min read",
+    "coverImage": "/blog-images/why-my-sql-dashboard-took-42-seconds-fixing-bad-ctes-missing-indexes-and-window-function-traps.svg",
+    "author": {
+      "name": "Huzaifa Sheikh",
+      "role": "Data Analyst & AI Engineer",
+      "avatar": "https://github.com/Huzaifa-Sheikh7687.png"
+    },
+    "seo": {
+      "metaTitle": "Optimizing Slow SQL Queries for Dashboards | Huzaifa Sheikh",
+      "metaDescription": "Learn how to optimize slow SQL queries by fixing CTE bottlenecks, adding proper indexing, and avoiding window function traps in your data pipelines.",
+      "keywords": "SQL optimization, database performance, CTE vs subquery, indexing, window functions, data engineering"
+    },
+    "content": "## 1. The Realistic Problem\nIn my early projects at IQRA University, I often wrote SQL queries that looked like clean, readable code but performed like a snail. I had a Power BI dashboard pulling from a sales database with 5 million rows. Every time I refreshed the report, the browser would hang, and the SQL execution took 42 seconds. I was using nested Common Table Expressions (CTEs) to calculate running totals and filtering by non-indexed columns.\n\n## 2. Why Naive Approaches Fail\nTextbooks often teach that CTEs are a 'best practice' for readability. While true for small datasets, databases like PostgreSQL or SQL Server often materialize CTEs differently depending on the version, sometimes creating massive temporary tables that bypass indexes. Furthermore, applying window functions (`SUM() OVER(...)`) across an entire dataset before filtering in an outer query forces the engine to process millions of rows it doesn't actually need.\n\n## 3. The Step-by-Step Fix\n\n### The 'Slow' Way (The Trap)\n```sql\nWITH MonthlySales AS (\n    SELECT *, SUM(amount) OVER(PARTITION BY region) as regional_total\n    FROM sales_data\n)\nSELECT * FROM MonthlySales WHERE sale_date > '2023-01-01';\n```\n*Why it failed:* The engine calculated `regional_total` for the entire history of the company before filtering for 2023.\n\n### The 'Fast' Way (The Fix)\n1. **Filter Early:** Use a WHERE clause inside the CTE or subquery.\n2. **Index the Filter:** Ensure `sale_date` has a B-Tree index.\n\n```sql\n-- Create index first: CREATE INDEX idx_sale_date ON sales_data(sale_date);\n\nSELECT *,\n       SUM(amount) OVER(PARTITION BY region) as regional_total\nFROM sales_data\nWHERE sale_date >= '2023-01-01';\n```\nBy filtering first, the window function only operates on the subset of data required for the dashboard, reducing the computation load by 90%.\n\n## 4. Student & Junior Developer Takeaways\n- **Explain is your best friend:** Always run `EXPLAIN ANALYZE` before pushing to production. If you see 'Seq Scan', you're missing an index.\n- **Filter early, process late:** Don't let your database engine perform expensive window functions on data you're going to discard anyway.\n- **CTEs aren't free:** If your query is slow, try refactoring your CTE into a temporary table or a simple JOIN; sometimes the optimizer needs help understanding your intent."
+  },
+  {
     "id": "1797385400",
     "slug": "auditing-ood-generalization-counterfactual-stress-testing",
     "title": "Why My Model Memorized Instead of Learning: Auditing Out-Of-Distribution Generalization with Counterfactual Stress-Testing",
