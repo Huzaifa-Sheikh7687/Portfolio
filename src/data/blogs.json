@@ -1,5 +1,32 @@
 [
   {
+    "id": "1798470321",
+    "slug": "why-somebodygpt-isnt-replacing-us-debugging-logic-gap",
+    "title": "Why 'SomebodyGPT' Isn't Replacing Us: Debugging the Logic Gap in LLM-Generated Python Scripts",
+    "excerpt": "LLMs write code fast, but they often ignore edge cases and state management. Here is how I learned to treat AI outputs as untrusted junior code that requires rigorous unit testing.",
+    "category": "Machine Learning",
+    "tags": [
+      "LLMs",
+      "Python",
+      "Debugging",
+      "Software Engineering"
+    ],
+    "date": "December 28, 2026",
+    "readTime": "6 min read",
+    "coverImage": "/blog-images/why-somebodygpt-isnt-replacing-us-debugging-logic-gap.svg",
+    "author": {
+      "name": "Huzaifa Sheikh",
+      "role": "Data Analyst & AI Engineer",
+      "avatar": "https://github.com/Huzaifa-Sheikh7687.png"
+    },
+    "seo": {
+      "metaTitle": "Why LLMs Fail at Logic: Debugging AI-Generated Code | Huzaifa Sheikh",
+      "metaDescription": "AI writes code, but does it work? I break down why 'SomebodyGPT' style automation fails in production and how to validate LLM-generated logic.",
+      "keywords": "LLMs, AI coding, Python, debugging, software engineering, AI limitations"
+    },
+    "content": "## 1. The Realistic Problem\nWith the rise of 'SomebodyGPT' and other coding agents, there is a dangerous trend of copy-pasting LLM-generated functions directly into production pipelines. Last week, I used an LLM to generate a data transformation script for a client's CSV ingestion. It ran perfectly on my test set, but crashed on production data because it failed to account for null-byte characters and schema evolution. The AI wrote 'syntactically' correct code, but it lacked the 'domain' intuition of how real-world data is messy.\n\n## 2. Why Naive Approaches Fail\nTextbooks teach us that code is just logic. In reality, code is logic + state + environmental constraints. LLMs often hallucinate library versions or assume clean inputs. When we accept AI code without a 'human-in-the-loop' verification layer, we introduce silent bugs that are harder to track than simple syntax errors. Relying on AI without unit testing is essentially deploying 'black box' logic that you can't debug when it breaks at 3 AM.\n\n## 3. The Step-by-Step Fix\nInstead of trusting the LLM, treat it as a 'Junior Developer' whose code must pass a rigorous CI/CD test suite. \n\n### Before: The 'Trust-Me' Approach\n```python\n# LLM-generated function\ndef process_data(df):\n    return df.dropna().apply(lambda x: x * 2)\n```\n\n### After: The Robust Engineering Approach\n```python\nimport pytest\nimport pandas as pd\n\ndef robust_process_data(df: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"Validated processing logic.\"\"\"\n    if df.empty:\n        raise ValueError(\"Input dataframe is empty\")\n    # Explicit type casting to prevent silent failures\n    cleaned = df.select_dtypes(include=['number']).fillna(0)\n    return cleaned.apply(lambda x: x * 2)\n\n# Always define a test case for AI-generated logic\ndef test_robust_process_data():\n    test_df = pd.DataFrame({'a': [1, None, 3]})\n    result = robust_process_data(test_df)\n    assert result['a'].isnull().sum() == 0\n    assert result['a'].iloc[1] == 0\n```\n\n## 4. Student & Junior Developer Takeaways\n1. **Verify, Don't Trust:** Treat AI-generated code as a 'draft.' Always refactor it to include type hinting and explicit error handling.\n2. **Test the Edge Cases:** LLMs optimize for the 'happy path.' Your job as an engineer is to write the tests that break the 'unhappy paths.'\n3. **Understand the Library:** If you don't understand the underlying logic (like Pandas vectorization vs. apply), you can't verify if the LLM's suggestion is actually performant or just 'clever-looking' garbage."
+  },
+  {
     "id": "1798374303",
     "slug": "debugging-prompt-template-drift-chat-template-mismatches-laptop-llm",
     "title": "Why My Fine-Tuned Laptop LLM Output Garbage After 11 Months: Debugging Prompt Template Drift and Chat Template Mismatches",
