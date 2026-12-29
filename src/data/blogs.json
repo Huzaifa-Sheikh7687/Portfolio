@@ -1,5 +1,32 @@
 [
   {
+    "id": "1798553962",
+    "slug": "why-my-fine-tuned-model-ignored-privacy-preventing-data-leaks",
+    "title": "Why My Fine-Tuned Model Ignored Privacy: Preventing Data Leaks in Local LLM Pipelines",
+    "excerpt": "Fine-tuning models on sensitive data often leads to memorization of PII that no prompt-based guardrail can stop. I demonstrate how to implement automated entity masking before training to ensure your models stay compliant.",
+    "category": "MLOps",
+    "tags": [
+      "LLM",
+      "Privacy",
+      "Security",
+      "Fine-Tuning"
+    ],
+    "date": "December 29, 2026",
+    "readTime": "6 min read",
+    "coverImage": "/blog-images/why-my-fine-tuned-model-ignored-privacy-preventing-data-leaks.svg",
+    "author": {
+      "name": "Huzaifa Sheikh",
+      "role": "Data Analyst & AI Engineer",
+      "avatar": "https://github.com/Huzaifa-Sheikh7687.png"
+    },
+    "seo": {
+      "metaTitle": "Preventing PII Leaks in Fine-Tuned LLMs | Huzaifa Sheikh",
+      "metaDescription": "Learn how to prevent PII leakage in LLM fine-tuning pipelines using automated entity masking and Presidio. Practical guide for AI engineers.",
+      "keywords": "LLM, Privacy, PII, Fine-Tuning, Data Engineering, Presidio, Security"
+    },
+    "content": "## 1. The Realistic Problem\nIn my recent experiments with fine-tuning, I realized that my model wasn't just learning domain-specific jargon; it was memorizing names, email addresses, and phone numbers from my raw training set. While we often rely on 'system prompts' to enforce privacy, these are easily bypassed. If your training data contains PII (Personally Identifiable Information), your model will eventually leak it during inference.\n\n## 2. Why Naive Approaches Fail\nMost students try to manually scrub data with Regex. This is a losing battle. Regex fails to capture context—it might catch an email but miss a loosely formatted ID or a unique phone number variation. Furthermore, hard-coding these filters into your data pipeline often breaks the model's ability to understand the structure of the text it's supposed to learn.\n\n## 3. The Step-by-Step Fix\nThe solution is to use a dedicated PII detection framework like Microsoft Presidio before the data hits your HuggingFace Trainer. \n\n```python\nfrom presidio_analyzer import AnalyzerEngine\nfrom presidio_anonymizer import AnonymizerEngine\n\n# Initialize engines\nanalyzer = AnalyzerEngine()\nanonymizer = AnonymizerEngine()\n\ndef scrub_pii(text):\n    results = analyzer.analyze(text=text, language='en', entities=[\"PHONE_NUMBER\", \"EMAIL_ADDRESS\", \"PERSON\"])\n    return anonymizer.anonymize(text=text, analyzer_results=results).text\n\n# Apply to your dataset before tokenization\ndataset = dataset.map(lambda x: {\"text\": scrub_pii(x[\"text\"])})\n```\n\nBy running this in your ETL pipeline, you ensure that the model never sees the raw PII, effectively 'de-identifying' the training corpus while preserving the syntactic structure of the sentences.\n\n## 4. Student & Junior Developer Takeaways\n- **Never trust the prompt:** Prompt engineering is not a security layer. If the data is in the model weights, it's accessible.\n- **Shift left on privacy:** Don't wait until the model is deployed to check for leaks. Scrub your data at the data-loading stage.\n- **Use specialized tools:** Don't reinvent the wheel with complex regex patterns. Use libraries like `presidio` or `spacy` that are built for entity recognition.\n- **Audit your training set:** Always run a sample check on your training data post-anonymization to ensure you haven't destroyed the semantic meaning of your input text."
+  },
+  {
     "id": "1798470321",
     "slug": "why-somebodygpt-isnt-replacing-us-debugging-logic-gap",
     "title": "Why 'SomebodyGPT' Isn't Replacing Us: Debugging the Logic Gap in LLM-Generated Python Scripts",
